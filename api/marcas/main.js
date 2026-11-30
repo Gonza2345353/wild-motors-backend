@@ -1,59 +1,73 @@
-const router = require('express').Router();
-const db = require('../../db/index.js');
-const middlewareSeg = require('../middlewareSeg.js');
+const router = require('express').Router()
+const db = require('../../db/index.js')
+const middlewareSeg = require('../middlewareSeg.js')
 
-router.get('/', async (req, res, next) => {
-    try {
-      const [marcas] = await db.query(`
-      SELECT m.marca_id, m.nombre, m.descripcion, COUNT(v.vehiculo_id) AS cantidad_vehiculos
-      FROM marca m
-      LEFT JOIN vehiculos v ON v.marca_id = m.marca_id
-      GROUP BY m.marca_id, m.nombre, m.descripcion
-      ORDER BY m.nombre
-    `);
+router.get('/', function (req, res) {
 
-        res.json({ marcas: marcas });
-    } catch (err) {
-        next(err);
-    }
-});
+    const sql = `SELECT m.marca_id, m.nombre, m.descripcion, COUNT(v.vehiculo_id) AS cantidad_vehiculos
+                 FROM marca m
+                 LEFT JOIN vehiculos v ON v.marca_id = m.marca_id
+                 GROUP BY m.marca_id, m.nombre, m.descripcion
+                 ORDER BY m.nombre`
 
-router.post('/', middlewareSeg({ rol: 'admin' }), async (req, res, next) => {
-    try {
-        const { nombre, descripcion } = req.body;
+    db.query(sql)
+        .then(([marcas]) => {
+            res.status(200).json({ marcas: marcas })
+        })
+        .catch((error) => {
+            console.error('Error al obtener las marcas:', error)
+            res.status(500).send('Error al obtener las marcas')
+        })
 
-        const [resultado] = await db.query('INSERT INTO marca SET ?', { nombre, descripcion });
+})
 
-        res.status(201).json({ marca_id: resultado.insertId, nombre, descripcion });
-    } catch (err) {
-        next(err);
-    }
-});
+router.post('/', middlewareSeg({ rol: 'admin' }), function (req, res) {
 
-router.put('/:id', middlewareSeg({ rol: 'admin' }), async (req, res, next) => {
-    try {
-        const { nombre, descripcion } = req.body;
-        const id = req.params.id;
+    const { nombre, descripcion } = req.body
+    const sql = 'INSERT INTO marca SET ?'
 
-        await db.query(
-            'UPDATE marca SET nombre = ?, descripcion = ? WHERE marca_id = ?',
-            [nombre, descripcion, id]
-        );
+    db.query(sql, { nombre, descripcion })
+        .then(([resultado]) => {
+            res.status(201).json({ marca_id: resultado.insertId, nombre, descripcion })
+        })
+        .catch((error) => {
+            console.error('Error al crear la marca:', error)
+            res.status(500).send('Error al crear la marca')
+        })
 
-        res.json({ marca_id: Number(id), nombre, descripcion });
-    } catch (err) {
-        next(err);
-    }
-});
+})
 
-router.delete('/:id', middlewareSeg({ rol: 'admin' }), async (req, res, next) => {
-    try {
-        const id = req.params.id;
-        await db.query('DELETE FROM marca WHERE marca_id = ?', [id]);
-        res.json({ marca_id: Number(id) });
-    } catch (err) {
-        next(err);
-    }
-});
+router.put('/:id', middlewareSeg({ rol: 'admin' }), function (req, res) {
 
-module.exports = router;
+    const { nombre, descripcion } = req.body
+    const id = req.params.id
+    const sql = 'UPDATE marca SET nombre = ?, descripcion = ? WHERE marca_id = ?'
+
+    db.query(sql, [nombre, descripcion, id])
+        .then(() => {
+            res.status(200).json({ marca_id: Number(id), nombre, descripcion })
+        })
+        .catch((error) => {
+            console.error('Error al actualizar la marca:', error)
+            res.status(500).send('Error al actualizar la marca')
+        })
+
+})
+
+router.delete('/:id', middlewareSeg({ rol: 'admin' }), function (req, res) {
+
+    const id = req.params.id
+    const sql = 'DELETE FROM marca WHERE marca_id = ?'
+
+    db.query(sql, [id])
+        .then(() => {
+            res.status(200).json({ marca_id: Number(id) })
+        })
+        .catch((error) => {
+            console.error('Error al eliminar la marca:', error)
+            res.status(500).send('Error al eliminar la marca')
+        })
+
+})
+
+module.exports = router
