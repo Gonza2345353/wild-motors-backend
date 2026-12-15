@@ -5,7 +5,6 @@ const app = express();
 const apiRouter = require('./api/main.js');
 const { PORT } = process.env;
 
-// Permite que el front (puerto 5173) llame a esta API (puerto 3000)
 app.use(cors({ origin: 'http://localhost:5173' }));
 
 app.use(express.json());

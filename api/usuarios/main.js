@@ -5,7 +5,7 @@ const middlewareSeg = require('../middlewareSeg.js')
 
 router.get('/', middlewareSeg({ rol: 'admin' }), function (req, res) {
 
-  const sql = 'SELECT usuario_id, nombre, correo, acceso FROM usuarios'
+  const sql = 'SELECT usuario_id, nombre, correo, acceso FROM usuarios WHERE rol != "admin"'
 
   db.query(sql)
     .then(([usuarios]) => {
