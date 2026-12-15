@@ -23,9 +23,7 @@ router.use(fileupload({
   responseOnLimit: 'la imagen supera los 5 MB',
 }))
 
-// ================= FUNCIONES DE AYUDA =================
 
-// Busca el id de un nombre. Ej: en la tabla color, "Rojo" -> 10
 function buscarId(tabla, columna, nombre) {
   const sql = `SELECT ${columna} AS id FROM ${tabla} WHERE nombre = ?`
 
@@ -38,7 +36,6 @@ function buscarId(tabla, columna, nombre) {
     })
 }
 
-// El formulario manda nombres, pero la tabla vehiculos guarda ids
 async function buscarIds(body) {
   return {
     marca_id: await buscarId('marca', 'marca_id', body.marca),
@@ -51,14 +48,21 @@ async function buscarIds(body) {
   }
 }
 
-// Los datos que se escriben directo en la tabla vehiculos
 function datosDelAuto(body) {
+  const cilindrada = body.cilindrada === '' || body.cilindrada == null
+    ? null
+    : Number(body.cilindrada)
+
+  if (cilindrada !== null && (!Number.isInteger(cilindrada) || cilindrada < 50 || cilindrada > 10000)) {
+    throw new Error('La cilindrada debe ser un número entero entre 50 y 10000 cc')
+  }
+
   return {
     modelo: body.modelo,
     anio: body.anio,
     precio: body.precio,
     potencia_cv: body.potencia_cv,
-    cilindrada: body.cilindrada || null, // los eléctricos no tienen
+    cilindrada: body.motorizacion === 'Eléctrico' ? null : cilindrada,
     motor: body.motor,
     kilometraje: body.kilometraje,
     aceleracion: body.aceleracion,
@@ -66,7 +70,6 @@ function datosDelAuto(body) {
   }
 }
 
-// Guarda el archivo en la carpeta del auto y devuelve su ruta
 async function guardarArchivo(archivo, vehiculo_id, campo) {
   const extension = path.extname(archivo.name).toLowerCase()
   const ruta = `vehiculo_${vehiculo_id}/${Date.now()}_${campo}${extension}`
@@ -79,7 +82,6 @@ async function guardarArchivo(archivo, vehiculo_id, campo) {
 async function guardarTextos(req, vehiculo_id) {
   const sql = 'INSERT INTO textos SET ?'
 
-  // Texto principal
   await db.query(sql, {
     vehiculo_id: vehiculo_id,
     tipo: 'principal',
@@ -88,7 +90,6 @@ async function guardarTextos(req, vehiculo_id) {
     orden: 1,
   })
 
-  // Textos secundarios (llegan como texto JSON)
   const secundarios = JSON.parse(req.body.textos_secundarios || '[]')
 
   for (let i = 0; i < secundarios.length; i++) {
@@ -96,7 +97,7 @@ async function guardarTextos(req, vehiculo_id) {
     const campo = `imagen_texto_secundario_${i + 1}`
     const archivo = req.files?.[campo]
 
-    let url_imagen = texto.url_imagen || null // la que ya tenía
+    let url_imagen = texto.url_imagen || null
 
     if (archivo) {
       url_imagen = await guardarArchivo(archivo, vehiculo_id, campo)
@@ -117,7 +118,7 @@ async function guardarGaleria(req, vehiculo_id) {
   for (const foto of GALERIA) {
     const archivo = req.files?.[foto.campo]
 
-    if (!archivo) continue // esta foto no se cambió
+    if (!archivo) continue
 
     const url_imagen = await guardarArchivo(archivo, vehiculo_id, foto.campo)
 
@@ -137,7 +138,6 @@ async function guardarGaleria(req, vehiculo_id) {
 
 
 
-// ================= RUTAS =================
 
 router.get('/', function (req, res) {
 
@@ -158,7 +158,6 @@ router.get('/', function (req, res) {
                INNER JOIN estado e ON v.estado_id = e.estado_id
                WHERE 1 = 1`
 
-  // Cada filtro que llega agrega una condición
   const valores = []
 
   if (tipo_id) {
@@ -167,7 +166,7 @@ router.get('/', function (req, res) {
   }
 
   if (marcas) {
-    sql += ' AND v.marca_id IN (?)' // ? con una lista se convierte en 1, 2, 3
+    sql += ' AND v.marca_id IN (?)' 
     valores.push(marcas.split(',').filter(Boolean))
   }
 
@@ -186,18 +185,16 @@ router.get('/', function (req, res) {
     valores.push(motorizacion)
   }
 
-  // Se hacen las 3 consultas y se espera a que terminen todas
   Promise.all([
     db.query(sql, valores),
     db.query('SELECT vehiculo_id, tipo, titulo, descripcion, url_imagen, orden FROM textos ORDER BY orden'),
-    db.query('SELECT vehiculo_id, url_imagen, tipo_vista, orden FROM imagenes_vehiculos ORDER BY orden DESC'),
+    db.query('SELECT vehiculo_id, url_imagen, tipo_vista, orden FROM imagenes_vehiculos ORDER BY orden ASC'),
   ])
     .then((resultados) => {
       const [vehiculos] = resultados[0]
       const [textos] = resultados[1]
       const [imagenes] = resultados[2]
 
-      // A cada auto se le agregan sus textos y sus fotos
       for (const vehiculo of vehiculos) {
         vehiculo.textos = textos.filter((t) => t.vehiculo_id === vehiculo.vehiculo_id)
         vehiculo.imagenes = imagenes.filter((i) => i.vehiculo_id === vehiculo.vehiculo_id)
@@ -229,7 +226,6 @@ router.post('/', middlewareSeg({ rol: 'admin' }), function (req, res) {
     .catch((error) => {
       console.error('Error al crear el vehículo:', error)
 
-      // Si el auto llegó a crearse, se borra para que no quede incompleto
       if (vehiculo_id) borrarVehiculo(vehiculo_id).catch(console.error)
 
       res.status(500).send('Error al crear el vehículo')

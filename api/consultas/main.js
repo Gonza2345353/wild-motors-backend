@@ -69,7 +69,6 @@ router.put('/:consulta_id', middlewareSeg({ rol: 'cliente' }), (req, res) => {
         })
 })
 
-// Eliminar consulta
 router.delete('/:consulta_id', middlewareSeg({ rol: 'cliente' }), (req, res) => {
     const { consulta_id } = req.params
     const usuario_id = req.usuario.usuario_id
