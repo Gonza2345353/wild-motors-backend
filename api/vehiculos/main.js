@@ -5,7 +5,7 @@ const fs = require('fs')
 const db = require('../../db/index.js')
 const middlewareSeg = require('../middlewareSeg.js')
 
-const CARPETA_IMAGENES = path.join(__dirname, '../../../Frontend/src/imagenes/vehiculos')
+const CARPETA_IMAGENES = path.join(__dirname, '../../imagenes/vehiculos')
 
 const GALERIA = [
   { campo: 'imagen_frontal_3_4', vista: 'frontal_34', orden: 1 },
@@ -136,9 +136,6 @@ async function guardarGaleria(req, vehiculo_id) {
   }
 }
 
-
-
-
 router.get('/', function (req, res) {
 
   const { tipo_id, marcas, precioMinimo, precioMaximo, motorizacion } = req.query
@@ -208,6 +205,99 @@ router.get('/', function (req, res) {
     })
 
 })
+
+
+router.get('/opciones', async (req, res) => {
+  try {
+    const consultas = await Promise.all([
+      db.query('SELECT marca_id AS id, nombre FROM marca ORDER BY nombre'),
+      db.query('SELECT tipo_id AS id, nombre FROM tipo_vehiculo ORDER BY nombre'),
+      db.query('SELECT color_id AS id, nombre FROM color ORDER BY nombre'),
+      db.query('SELECT motorizacion_id AS id, nombre FROM motorizacion ORDER BY nombre'),
+      db.query('SELECT transmision_id AS id, nombre FROM transmision ORDER BY nombre'),
+      db.query('SELECT traccion_id AS id, nombre FROM traccion ORDER BY nombre'),
+      db.query('SELECT estado_id AS id, nombre FROM estado ORDER BY nombre')
+    ])
+
+    res.json({
+      marcas: consultas[0][0],
+      tipos: consultas[1][0],
+      colores: consultas[2][0],
+      motorizaciones: consultas[3][0],
+      transmisiones: consultas[4][0],
+      tracciones: consultas[5][0],
+      estados: consultas[6][0]
+    })
+
+  } catch (error) {
+    console.error('Error al consultar opciones:', error)
+    res.status(500).send('Error al consultar opciones')
+  }
+})
+
+
+
+router.get('/:id', async (req, res) => {
+  try {
+    const id = Number(req.params.id)
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).send('ID de vehículo inválido')
+    }
+
+    const consultas = await Promise.all([
+      db.query(`
+        SELECT v.vehiculo_id, v.modelo, v.anio, v.precio,
+               v.potencia_cv, v.cilindrada, v.motor,
+               v.kilometraje, v.aceleracion, v.velocidad_max,
+               m.nombre AS marca, t.nombre AS tipo,
+               tr.nombre AS transmision, tra.nombre AS traccion,
+               mo.nombre AS motorizacion, c.nombre AS color,
+               e.nombre AS estado
+        FROM vehiculos v
+        INNER JOIN marca m ON v.marca_id = m.marca_id
+        INNER JOIN tipo_vehiculo t ON v.tipo_id = t.tipo_id
+        INNER JOIN transmision tr ON v.transmision_id = tr.transmision_id
+        INNER JOIN traccion tra ON v.traccion_id = tra.traccion_id
+        INNER JOIN motorizacion mo ON v.motorizacion_id = mo.motorizacion_id
+        INNER JOIN color c ON v.color_id = c.color_id
+        INNER JOIN estado e ON v.estado_id = e.estado_id
+        WHERE v.vehiculo_id = ?
+      `, [id]),
+
+      db.query(
+        'SELECT tipo, titulo, descripcion, url_imagen, orden FROM textos WHERE vehiculo_id = ? ORDER BY orden',
+        [id]
+      ),
+
+      db.query(
+        'SELECT url_imagen, tipo_vista, orden FROM imagenes_vehiculos WHERE vehiculo_id = ? ORDER BY orden',
+        [id]
+      )
+    ])
+
+    const [vehiculos] = consultas[0]
+    const [textos] = consultas[1]
+    const [imagenes] = consultas[2]
+
+    if (vehiculos.length === 0) {
+      return res.status(404).send('Vehículo no encontrado')
+    }
+
+    const vehiculo = vehiculos[0]
+
+    vehiculo.textos = textos
+    vehiculo.imagenes = imagenes
+
+    res.status(200).json(vehiculo)
+
+  } catch (error) {
+    console.error('Error al consultar el vehículo:', error)
+    res.status(500).send('Error al consultar el vehículo')
+  }
+})
+
+
 
 router.post('/', middlewareSeg({ rol: 'admin' }), function (req, res) {
 
