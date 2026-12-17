@@ -18,7 +18,6 @@ router.get('/', middlewareSeg({ rol: 'admin' }), function (req, res) {
 
 })
 
-// Crear usuario
 router.post('/', function (req, res) {
 
   const { nombre, correo, contrasena } = req.body
@@ -38,7 +37,6 @@ router.post('/', function (req, res) {
 
 })
 
-// Modificar acceso
 router.put('/acceso/:usuario_id', middlewareSeg({ rol: 'admin' }), function (req, res) {
 
   const { usuario_id } = req.params

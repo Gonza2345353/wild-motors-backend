@@ -3,7 +3,6 @@ const db = require('../../db/index.js')
 const middlewareSeg = require('../middlewareSeg.js')
 const enviarCorreos = require('../config/main.js')
 
-// Obtener consultas según el rol
 
 router.get('/', middlewareSeg(), (req, res) => {
     let sql

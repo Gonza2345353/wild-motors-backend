@@ -8,11 +8,9 @@ const transporter = nodemailer.createTransport({
     auth: { user: process.env.CORREO_EMPRESA, pass: process.env.CORREO_PASSWORD }
 })
 
-// Enviar correos de consultas
 async function enviarCorreos(datos) {
     const { nombre, correo_electronico, telefono, asunto, mensaje } = datos
 
-    // Correo para administración
     const correoAdmin = {
         from: { name: 'Wild Motors', address: process.env.CORREO_REMITENTE },
         to: process.env.CORREO_REMITENTE,
@@ -31,7 +29,6 @@ ${mensaje}
         `
     }
 
-    // Correo de confirmación para el cliente
     const correoCliente = {
         from: { name: 'Wild Motors', address: process.env.CORREO_REMITENTE },
         to: correo_electronico,
@@ -49,7 +46,6 @@ Wild Motors.
         `
     }
 
-    // Enviar ambos correos
     await transporter.sendMail(correoAdmin)
     await transporter.sendMail(correoCliente)
 }
