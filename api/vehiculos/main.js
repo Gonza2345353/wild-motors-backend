@@ -247,7 +247,7 @@ router.get('/', async (req, res) => {
 router.get('/opciones', async (req, res) => {
   try {
     const consultas = await Promise.all([
-      db.query('SELECT marca_id AS id, nombre FROM marca ORDER BY nombre'),
+      db.query('SELECT marca_id AS id, nombre, descripcion AS des FROM marca ORDER BY nombre'),
       db.query('SELECT tipo_id AS id, nombre FROM tipo_vehiculo ORDER BY nombre'),
       db.query('SELECT color_id AS id, nombre FROM color ORDER BY nombre'),
       db.query('SELECT motorizacion_id AS id, nombre FROM motorizacion ORDER BY nombre'),
