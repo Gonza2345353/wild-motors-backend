@@ -9,11 +9,13 @@ API de **Wild Motors**, una concesionaria de autos deportivos. Gestiona vehícul
 - express-fileupload (subida de imágenes)
 - jsonwebtoken (sesión) y bcrypt (contraseñas encriptadas)
 - cors, dotenv y nodemon
+- nodemailer (envío de correos mediante SMTP de Brevo)
 
 ## Requisitos
 
 - Node.js 20 o superior
 - MySQL funcionando, con la base de datos del proyecto creada
+- Cuenta de Brevo con SMTP configurado y un remitente verificado
 
 ## Instalación
 
@@ -31,9 +33,19 @@ DB_PASS=tu_contraseña
 DB_NAME=nombre_de_la_base
 TOKEN_SECRET=una_clave_larga_y_secreta
 SALT_ROUNDS=10
+
+CORREO_EMPRESA=tu_usuario_smtp@smtp-brevo.com
+CORREO_PASSWORD=tu_clave_smtp
+CORREO_REMITENTE=tu_correo_verificado@gmail.com
 ```
 
 El frontend espera el puerto `3000`, y CORS solo permite `http://localhost:5173`.
+
+Las variables de correo se utilizan para enviar notificaciones de nuevas consultas a la administración y confirmaciones automáticas a los clientes mediante Brevo.
+
+- `CORREO_EMPRESA`: usuario SMTP proporcionado por Brevo.
+- `CORREO_PASSWORD`: clave SMTP generada en Brevo.
+- `CORREO_REMITENTE`: dirección de correo verificada en Brevo que aparecerá como remitente.
 
 ## Ejecución
 
@@ -111,6 +123,16 @@ Base: `http://localhost:3000/api`. Las rutas protegidas necesitan el token en el
 - Formatos `png`, `jpg`, `jpeg` y `webp`, hasta 5 MB cada una.
 - Se guardan en `imagenes/vehiculos/vehiculo_<id>/`. La base solo guarda la ruta, por ejemplo `vehiculo_19/foto.jpg`.
 - Se ven en `http://localhost:3000/imagenes/vehiculos/<ruta>`.
+
+## Envío de correos
+
+Se utiliza Nodemailer junto con el servidor SMTP de Brevo para gestionar el envío de correos electrónicos.
+
+Cuando un cliente envía una consulta:
+
+1. Se envía una notificación a la administración con los datos de la consulta.
+2. Se envía automáticamente un correo de confirmación al cliente.
+3. La dirección del cliente se establece como `replyTo` en el correo de administración para facilitar las respuestas.
 
 ## Autor
 

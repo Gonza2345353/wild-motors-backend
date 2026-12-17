@@ -1,6 +1,7 @@
 const router = require('express').Router()
 const db = require('../../db/index.js')
 const middlewareSeg = require('../middlewareSeg.js')
+const enviarCorreos = require('../config/main.js')
 
 // Obtener consultas según el rol
 
@@ -35,7 +36,9 @@ router.post('/', middlewareSeg({ rol: 'cliente' }), (req, res) => {
 
 
     db.query(sql, [usuario_id, nombre, telefono, correo_electronico, asunto, mensaje])
+        
         .then(() => {
+            enviarCorreos({ nombre, correo_electronico, telefono, asunto, mensaje }) 
             res.status(201).json({
                 message: 'Consulta creada exitosamente',
             })
